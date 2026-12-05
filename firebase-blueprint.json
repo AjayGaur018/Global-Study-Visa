@@ -1,0 +1,441 @@
+{
+  "entities": {
+    "Applicant": {
+      "title": "Applicant",
+      "description": "Study visa applicant master record tracked across the 4-step Global Study Visa pipeline.",
+      "type": "object",
+      "properties": {
+        "applicantId": {
+          "type": "string",
+          "description": "Deterministic sanitized document ID derived from applicant email.",
+          "minLength": 3,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "fullName": {
+          "type": "string",
+          "description": "Applicant full legal name.",
+          "minLength": 2,
+          "maxLength": 100
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "description": "Applicant registered email address for step-wise status notifications.",
+          "minLength": 5,
+          "maxLength": 120,
+          "pattern": "^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$"
+        },
+        "phone": {
+          "type": "string",
+          "description": "Applicant mobile or WhatsApp number.",
+          "minLength": 0,
+          "maxLength": 24
+        },
+        "targetCountry": {
+          "type": "string",
+          "description": "Target study destination corridor.",
+          "enum": ["UK", "Germany", "Malaysia", "Dubai", "Multiple"]
+        },
+        "degreeLevel": {
+          "type": "string",
+          "description": "Degree level.",
+          "enum": ["bachelors", "masters", "undecided"]
+        },
+        "intake": {
+          "type": "string",
+          "description": "Target academic intake window.",
+          "minLength": 0,
+          "maxLength": 40
+        },
+        "universityChoice": {
+          "type": "string",
+          "description": "Shortlisted or target university.",
+          "minLength": 0,
+          "maxLength": 120
+        },
+        "currentStep": {
+          "type": "integer",
+          "description": "Active pipeline step from 1 to 4."
+        },
+        "step1Status": {
+          "type": "string",
+          "description": "Step 1: Document Pre-Audit status.",
+          "enum": ["Pending", "In Review", "Verified", "Action Required", "Completed"]
+        },
+        "step2Status": {
+          "type": "string",
+          "description": "Step 2: Admission & SOP Filing status.",
+          "enum": ["Pending", "In Review", "Verified", "Action Required", "Completed"]
+        },
+        "step3Status": {
+          "type": "string",
+          "description": "Step 3: Visa Portal & Interview Prep status.",
+          "enum": ["Pending", "In Review", "Verified", "Action Required", "Completed"]
+        },
+        "step4Status": {
+          "type": "string",
+          "description": "Step 4: Statutory Embassy & Visa Decision status.",
+          "enum": ["Pending", "In Review", "Verified", "Action Required", "Completed"]
+        },
+        "overallStatus": {
+          "type": "string",
+          "description": "Overall applicant stage summary.",
+          "enum": [
+            "New Inquiry",
+            "Document Evaluation",
+            "Admission Filing",
+            "Visa Processing",
+            "Visa Approved",
+            "On Hold"
+          ]
+        },
+        "totalPaidInr": {
+          "type": "number",
+          "description": "Cumulative INR fee settled across milestone steps."
+        },
+        "docsCheckedCount": {
+          "type": "integer",
+          "description": "Count of uploaded document evaluations."
+        },
+        "zoomBookingsCount": {
+          "type": "integer",
+          "description": "Count of scheduled 15-minute Zoom sessions."
+        },
+        "queriesCount": {
+          "type": "integer",
+          "description": "Count of contact desk queries submitted."
+        },
+        "lastActivityType": {
+          "type": "string",
+          "description": "Most recent portal interaction type.",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "lastActivitySummary": {
+          "type": "string",
+          "description": "Concise summary of the latest milestone or submission.",
+          "minLength": 1,
+          "maxLength": 300
+        },
+        "counselorNotes": {
+          "type": "string",
+          "description": "Internal counselor assessment notes.",
+          "minLength": 0,
+          "maxLength": 1000
+        },
+        "ownerUid": {
+          "type": "string",
+          "description": "Optional Firebase Auth UID of the applicant when signed in.",
+          "minLength": 0,
+          "maxLength": 128
+        },
+        "lastNotifiedAt": {
+          "type": "string",
+          "description": "ISO timestamp of the latest dispatched step notification, or empty string.",
+          "minLength": 0,
+          "maxLength": 40
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp at creation."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp at last update."
+        }
+      },
+      "required": [
+        "applicantId",
+        "fullName",
+        "email",
+        "phone",
+        "targetCountry",
+        "degreeLevel",
+        "intake",
+        "universityChoice",
+        "currentStep",
+        "step1Status",
+        "step2Status",
+        "step3Status",
+        "step4Status",
+        "overallStatus",
+        "totalPaidInr",
+        "docsCheckedCount",
+        "zoomBookingsCount",
+        "queriesCount",
+        "lastActivityType",
+        "lastActivitySummary",
+        "counselorNotes",
+        "ownerUid",
+        "lastNotifiedAt",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "ApplicantEvent": {
+      "title": "ApplicantEvent",
+      "description": "Immutable student portal submission event (document check, step fee receipt, Zoom call, or contact ticket).",
+      "type": "object",
+      "properties": {
+        "eventId": {
+          "type": "string",
+          "description": "Unique event identifier matching document ID.",
+          "minLength": 4,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "applicantKey": {
+          "type": "string",
+          "description": "Deterministic applicant identifier derived from registered email.",
+          "minLength": 3,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "eventType": {
+          "type": "string",
+          "description": "Portal submission category.",
+          "enum": ["document_eval", "payment_receipt", "zoom_booking", "contact_query"]
+        },
+        "fullName": {
+          "type": "string",
+          "description": "Student full name.",
+          "minLength": 2,
+          "maxLength": 100
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "description": "Student registered email.",
+          "minLength": 5,
+          "maxLength": 120,
+          "pattern": "^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$"
+        },
+        "phone": {
+          "type": "string",
+          "description": "Student phone or WhatsApp.",
+          "minLength": 0,
+          "maxLength": 24
+        },
+        "targetCountry": {
+          "type": "string",
+          "description": "Destination corridor.",
+          "enum": ["UK", "Germany", "Malaysia", "Dubai", "Multiple"]
+        },
+        "referenceId": {
+          "type": "string",
+          "description": "Portal reference code (e.g., GSV-DOC-..., RCPT-GSV-...).",
+          "minLength": 3,
+          "maxLength": 64
+        },
+        "title": {
+          "type": "string",
+          "description": "Short submission heading.",
+          "minLength": 2,
+          "maxLength": 140
+        },
+        "details": {
+          "type": "string",
+          "description": "Submission summary or message.",
+          "minLength": 2,
+          "maxLength": 1600
+        },
+        "amountInr": {
+          "type": "number",
+          "description": "INR payment amount if eventType is payment_receipt, else 0."
+        },
+        "syncedToApplicant": {
+          "type": "boolean",
+          "description": "Whether admin dashboard has materialized this event into /applicants."
+        },
+        "ownerUid": {
+          "type": "string",
+          "description": "Firebase Auth UID if signed in, else empty string.",
+          "minLength": 0,
+          "maxLength": 128
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when event was recorded."
+        }
+      },
+      "required": [
+        "eventId",
+        "applicantKey",
+        "eventType",
+        "fullName",
+        "email",
+        "phone",
+        "targetCountry",
+        "referenceId",
+        "title",
+        "details",
+        "amountInr",
+        "syncedToApplicant",
+        "ownerUid",
+        "createdAt"
+      ]
+    },
+    "EmailNotification": {
+      "title": "EmailNotification",
+      "description": "Audit log of step-wise application status emails dispatched to registered applicant email addresses.",
+      "type": "object",
+      "properties": {
+        "notificationId": {
+          "type": "string",
+          "description": "Notification document ID.",
+          "minLength": 4,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "applicantId": {
+          "type": "string",
+          "description": "Target applicant document ID.",
+          "minLength": 3,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "recipientEmail": {
+          "type": "string",
+          "format": "email",
+          "description": "Applicant registered email address.",
+          "minLength": 5,
+          "maxLength": 120,
+          "pattern": "^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$"
+        },
+        "recipientOwnerUid": {
+          "type": "string",
+          "description": "Applicant Auth UID if known, else empty string.",
+          "minLength": 0,
+          "maxLength": 128
+        },
+        "studentName": {
+          "type": "string",
+          "description": "Applicant name.",
+          "minLength": 2,
+          "maxLength": 100
+        },
+        "country": {
+          "type": "string",
+          "description": "Destination corridor.",
+          "enum": ["UK", "Germany", "Malaysia", "Dubai", "Multiple"]
+        },
+        "stepNumber": {
+          "type": "integer",
+          "description": "Pipeline step number (1 to 4)."
+        },
+        "stepName": {
+          "type": "string",
+          "description": "Name of the application step updated.",
+          "minLength": 2,
+          "maxLength": 100
+        },
+        "statusLabel": {
+          "type": "string",
+          "description": "Updated step status label.",
+          "enum": ["Pending", "In Review", "Verified", "Action Required", "Completed"]
+        },
+        "subject": {
+          "type": "string",
+          "description": "Email subject line.",
+          "minLength": 4,
+          "maxLength": 180
+        },
+        "message": {
+          "type": "string",
+          "description": "Email body message sent to the applicant.",
+          "minLength": 5,
+          "maxLength": 2000
+        },
+        "deliveryMethod": {
+          "type": "string",
+          "description": "How the email notification was processed.",
+          "enum": ["smtp", "manual_mailto", "logged"]
+        },
+        "sentByEmail": {
+          "type": "string",
+          "format": "email",
+          "description": "Admin email who triggered the notification.",
+          "minLength": 5,
+          "maxLength": 120,
+          "pattern": "^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of notification."
+        }
+      },
+      "required": [
+        "notificationId",
+        "applicantId",
+        "recipientEmail",
+        "recipientOwnerUid",
+        "studentName",
+        "country",
+        "stepNumber",
+        "stepName",
+        "statusLabel",
+        "subject",
+        "message",
+        "deliveryMethod",
+        "sentByEmail",
+        "createdAt"
+      ]
+    },
+    "AdminUser": {
+      "title": "AdminUser",
+      "description": "Authorized admin user record in Firestore allowlist.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "description": "Firebase Auth UID of the admin.",
+          "minLength": 4,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "description": "Verified admin email address.",
+          "minLength": 5,
+          "maxLength": 120,
+          "pattern": "^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$"
+        },
+        "role": {
+          "type": "string",
+          "description": "Admin role identifier.",
+          "enum": ["admin"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp."
+        }
+      },
+      "required": ["uid", "email", "role", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/applicants/{applicantId}": {
+      "schema": { "$ref": "#/entities/Applicant" },
+      "description": "Master applicant profiles and step-wise visa/admission statuses managed via /admin."
+    },
+    "/applicantEvents/{eventId}": {
+      "schema": { "$ref": "#/entities/ApplicantEvent" },
+      "description": "Immutable student submission events synced from document evaluation, payments, Zoom, and contact forms."
+    },
+    "/emailNotifications/{notificationId}": {
+      "schema": { "$ref": "#/entities/EmailNotification" },
+      "description": "Audit log of step-wise email status notifications dispatched to registered applicant emails."
+    },
+    "/admins/{uid}": {
+      "schema": { "$ref": "#/entities/AdminUser" },
+      "description": "Admin role allowlist keyed by Firebase Auth UID."
+    }
+  }
+}

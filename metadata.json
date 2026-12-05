@@ -1,0 +1,6 @@
+{
+  "name": "Global Study Visa",
+  "description": "Study visa advisory, university comparison, document verification, and fee portal for Indian students heading to the UK, Germany, Malaysia, and Dubai.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

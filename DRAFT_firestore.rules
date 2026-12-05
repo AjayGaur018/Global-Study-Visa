@@ -1,0 +1,381 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // 1. Global Safety Net (Default Deny)
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // 2. Hardened Global Primitives
+    function isValidId(id) {
+      return id is string && id.size() >= 3 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    // Pure token-based check for list queries (zero DB lookups inside allow list)
+    function isBootstrappedAdmin() {
+      return isVerifiedUser() && request.auth.token.email == 'mailtoajaygaur@gmail.com';
+    }
+
+    // Full admin check for single-document operations (bootstrapped email OR /admins allowlist)
+    function isAdmin() {
+      return isBootstrappedAdmin() || (
+        isVerifiedUser() &&
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function isValidCountry(val) {
+      return val is string && val in ['UK', 'Germany', 'Malaysia', 'Dubai', 'Multiple'];
+    }
+
+    function isValidStepStatus(val) {
+      return val is string && val in ['Pending', 'In Review', 'Verified', 'Action Required', 'Completed'];
+    }
+
+    function isValidOverallStatus(val) {
+      return val is string && val in [
+        'New Inquiry',
+        'Document Evaluation',
+        'Admission Filing',
+        'Visa Processing',
+        'Visa Approved',
+        'On Hold'
+      ];
+    }
+
+    function isValidEmailString(val) {
+      return val is string && val.size() >= 5 && val.size() <= 120 && val.matches('^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$');
+    }
+
+    // 3. Entity Validation Blueprints (called on both create and update)
+    function isValidApplicant(data) {
+      return data.keys().hasAll([
+          'applicantId',
+          'fullName',
+          'email',
+          'phone',
+          'targetCountry',
+          'degreeLevel',
+          'intake',
+          'universityChoice',
+          'currentStep',
+          'step1Status',
+          'step2Status',
+          'step3Status',
+          'step4Status',
+          'overallStatus',
+          'totalPaidInr',
+          'docsCheckedCount',
+          'zoomBookingsCount',
+          'queriesCount',
+          'lastActivityType',
+          'lastActivitySummary',
+          'counselorNotes',
+          'ownerUid',
+          'lastNotifiedAt',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'applicantId',
+          'fullName',
+          'email',
+          'phone',
+          'targetCountry',
+          'degreeLevel',
+          'intake',
+          'universityChoice',
+          'currentStep',
+          'step1Status',
+          'step2Status',
+          'step3Status',
+          'step4Status',
+          'overallStatus',
+          'totalPaidInr',
+          'docsCheckedCount',
+          'zoomBookingsCount',
+          'queriesCount',
+          'lastActivityType',
+          'lastActivitySummary',
+          'counselorNotes',
+          'ownerUid',
+          'lastNotifiedAt',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        isValidId(data.applicantId) &&
+        data.fullName is string && data.fullName.size() >= 2 && data.fullName.size() <= 100 &&
+        isValidEmailString(data.email) &&
+        data.phone is string && data.phone.size() <= 24 &&
+        isValidCountry(data.targetCountry) &&
+        data.degreeLevel is string && data.degreeLevel in ['bachelors', 'masters', 'undecided'] &&
+        data.intake is string && data.intake.size() <= 40 &&
+        data.universityChoice is string && data.universityChoice.size() <= 120 &&
+        data.currentStep is int && data.currentStep >= 1 && data.currentStep <= 4 &&
+        isValidStepStatus(data.step1Status) &&
+        isValidStepStatus(data.step2Status) &&
+        isValidStepStatus(data.step3Status) &&
+        isValidStepStatus(data.step4Status) &&
+        isValidOverallStatus(data.overallStatus) &&
+        data.totalPaidInr is number && data.totalPaidInr >= 0 && data.totalPaidInr <= 5000000 &&
+        data.docsCheckedCount is int && data.docsCheckedCount >= 0 && data.docsCheckedCount <= 100 &&
+        data.zoomBookingsCount is int && data.zoomBookingsCount >= 0 && data.zoomBookingsCount <= 50 &&
+        data.queriesCount is int && data.queriesCount >= 0 && data.queriesCount <= 100 &&
+        data.lastActivityType is string && data.lastActivityType.size() >= 1 && data.lastActivityType.size() <= 60 &&
+        data.lastActivitySummary is string && data.lastActivitySummary.size() >= 1 && data.lastActivitySummary.size() <= 300 &&
+        data.counselorNotes is string && data.counselorNotes.size() <= 1000 &&
+        data.ownerUid is string && data.ownerUid.size() <= 128 &&
+        data.lastNotifiedAt is string && data.lastNotifiedAt.size() <= 40 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidApplicantEvent(data) {
+      return data.keys().hasAll([
+          'eventId',
+          'applicantKey',
+          'eventType',
+          'fullName',
+          'email',
+          'phone',
+          'targetCountry',
+          'referenceId',
+          'title',
+          'details',
+          'amountInr',
+          'syncedToApplicant',
+          'ownerUid',
+          'createdAt'
+        ]) &&
+        data.keys().hasOnly([
+          'eventId',
+          'applicantKey',
+          'eventType',
+          'fullName',
+          'email',
+          'phone',
+          'targetCountry',
+          'referenceId',
+          'title',
+          'details',
+          'amountInr',
+          'syncedToApplicant',
+          'ownerUid',
+          'createdAt'
+        ]) &&
+        isValidId(data.eventId) &&
+        isValidId(data.applicantKey) &&
+        data.eventType is string && data.eventType in ['document_eval', 'payment_receipt', 'zoom_booking', 'contact_query'] &&
+        data.fullName is string && data.fullName.size() >= 2 && data.fullName.size() <= 100 &&
+        isValidEmailString(data.email) &&
+        data.phone is string && data.phone.size() <= 24 &&
+        isValidCountry(data.targetCountry) &&
+        data.referenceId is string && data.referenceId.size() >= 3 && data.referenceId.size() <= 64 &&
+        data.title is string && data.title.size() >= 2 && data.title.size() <= 140 &&
+        data.details is string && data.details.size() >= 2 && data.details.size() <= 1600 &&
+        data.amountInr is number && data.amountInr >= 0 && data.amountInr <= 5000000 &&
+        data.syncedToApplicant is bool &&
+        data.ownerUid is string && data.ownerUid.size() <= 128 &&
+        data.createdAt is timestamp;
+    }
+
+    function isValidEmailNotification(data) {
+      return data.keys().hasAll([
+          'notificationId',
+          'applicantId',
+          'recipientEmail',
+          'recipientOwnerUid',
+          'studentName',
+          'country',
+          'stepNumber',
+          'stepName',
+          'statusLabel',
+          'subject',
+          'message',
+          'deliveryMethod',
+          'sentByEmail',
+          'createdAt'
+        ]) &&
+        data.keys().hasOnly([
+          'notificationId',
+          'applicantId',
+          'recipientEmail',
+          'recipientOwnerUid',
+          'studentName',
+          'country',
+          'stepNumber',
+          'stepName',
+          'statusLabel',
+          'subject',
+          'message',
+          'deliveryMethod',
+          'sentByEmail',
+          'createdAt'
+        ]) &&
+        isValidId(data.notificationId) &&
+        isValidId(data.applicantId) &&
+        isValidEmailString(data.recipientEmail) &&
+        data.recipientOwnerUid is string && data.recipientOwnerUid.size() <= 128 &&
+        data.studentName is string && data.studentName.size() >= 2 && data.studentName.size() <= 100 &&
+        isValidCountry(data.country) &&
+        data.stepNumber is int && data.stepNumber >= 1 && data.stepNumber <= 4 &&
+        data.stepName is string && data.stepName.size() >= 2 && data.stepName.size() <= 100 &&
+        isValidStepStatus(data.statusLabel) &&
+        data.subject is string && data.subject.size() >= 4 && data.subject.size() <= 180 &&
+        data.message is string && data.message.size() >= 5 && data.message.size() <= 2000 &&
+        data.deliveryMethod is string && data.deliveryMethod in ['smtp', 'manual_mailto', 'logged'] &&
+        isValidEmailString(data.sentByEmail) &&
+        data.createdAt is timestamp;
+    }
+
+    function isValidAdminUser(data) {
+      return data.keys().hasAll(['uid', 'email', 'role', 'createdAt']) &&
+        data.keys().hasOnly(['uid', 'email', 'role', 'createdAt']) &&
+        isValidId(data.uid) &&
+        isValidEmailString(data.email) &&
+        data.role is string && data.role == 'admin' &&
+        data.createdAt is timestamp;
+    }
+
+    // 4. Collection Security Blocks
+
+    // Connection test probe (safe read-only non-PII path)
+    match /test/{docId} {
+      allow get: if docId == 'connection';
+      allow list, create, update, delete: if false;
+    }
+
+    // Admin Allowlist
+    match /admins/{uid} {
+      allow get: if isValidId(uid) && (isAdmin() || (isVerifiedUser() && request.auth.uid == uid));
+      allow list: if isBootstrappedAdmin();
+      allow create: if isBootstrappedAdmin() &&
+        isValidId(uid) &&
+        isValidAdminUser(incoming()) &&
+        incoming().uid == uid &&
+        incoming().createdAt == request.time;
+      allow update: if false;
+      allow delete: if isBootstrappedAdmin() && isValidId(uid);
+    }
+
+    // Master Applicant Profiles & 4-Step Pipeline Registry
+    match /applicants/{applicantId} {
+      allow get: if isValidId(applicantId) && (
+        isAdmin() ||
+        (isVerifiedUser() && existing().ownerUid != '' && existing().ownerUid == request.auth.uid)
+      );
+      allow list: if isBootstrappedAdmin() ||
+        (isVerifiedUser() && resource.data.ownerUid == request.auth.uid);
+
+      allow create: if isAdmin() &&
+        isValidId(applicantId) &&
+        isValidApplicant(incoming()) &&
+        incoming().applicantId == applicantId &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+
+      allow update: if isAdmin() &&
+        isValidId(applicantId) &&
+        isValidApplicant(incoming()) &&
+        incoming().applicantId == existing().applicantId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'fullName',
+          'email',
+          'phone',
+          'targetCountry',
+          'degreeLevel',
+          'intake',
+          'universityChoice',
+          'currentStep',
+          'step1Status',
+          'step2Status',
+          'step3Status',
+          'step4Status',
+          'overallStatus',
+          'totalPaidInr',
+          'docsCheckedCount',
+          'zoomBookingsCount',
+          'queriesCount',
+          'lastActivityType',
+          'lastActivitySummary',
+          'counselorNotes',
+          'ownerUid',
+          'lastNotifiedAt',
+          'updatedAt'
+        ]);
+
+      allow delete: if isAdmin() && isValidId(applicantId);
+    }
+
+    // Immutable Student Portal Submission Events (Intake Funnel)
+    match /applicantEvents/{eventId} {
+      allow get: if isValidId(eventId) && (
+        isAdmin() ||
+        (isVerifiedUser() && existing().ownerUid != '' && existing().ownerUid == request.auth.uid)
+      );
+      allow list: if isBootstrappedAdmin() ||
+        (isVerifiedUser() && resource.data.ownerUid == request.auth.uid);
+
+      // Students can create portal events safely; read/update/delete remain strictly protected
+      allow create: if isValidId(eventId) &&
+        isValidApplicantEvent(incoming()) &&
+        incoming().eventId == eventId &&
+        incoming().syncedToApplicant == false &&
+        incoming().createdAt == request.time &&
+        (
+          (!isSignedIn() && incoming().ownerUid == '') ||
+          (isVerifiedUser() && incoming().ownerUid == request.auth.uid)
+        );
+
+      allow update: if isAdmin() &&
+        isValidId(eventId) &&
+        isValidApplicantEvent(incoming()) &&
+        incoming().eventId == existing().eventId &&
+        incoming().applicantKey == existing().applicantKey &&
+        incoming().eventType == existing().eventType &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().ownerUid == existing().ownerUid &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['syncedToApplicant']);
+
+      allow delete: if isAdmin() && isValidId(eventId);
+    }
+
+    // Step-Wise Email Notification Audit Log
+    match /emailNotifications/{notificationId} {
+      allow get: if isValidId(notificationId) && (
+        isAdmin() ||
+        (isVerifiedUser() && existing().recipientOwnerUid != '' && existing().recipientOwnerUid == request.auth.uid)
+      );
+      allow list: if isBootstrappedAdmin() ||
+        (isVerifiedUser() && resource.data.recipientOwnerUid == request.auth.uid);
+
+      allow create: if isAdmin() &&
+        isValidId(notificationId) &&
+        isValidEmailNotification(incoming()) &&
+        incoming().notificationId == notificationId &&
+        incoming().createdAt == request.time;
+
+      allow update: if false;
+      allow delete: if isAdmin() && isValidId(notificationId);
+    }
+  }
+}
